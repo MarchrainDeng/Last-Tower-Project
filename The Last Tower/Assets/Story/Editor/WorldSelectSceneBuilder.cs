@@ -666,14 +666,47 @@ public static class WorldSelectSceneBuilder
         UIBox(title, "Paper", Vector2.zero, new Vector2(360, 80), Art.Paper);
         UIText(title, "Text", Vector2.zero, new Vector2(340, 80), 44, TextAlignmentOptions.Center).text = "ワールドマップ";
 
-        var line = UIBox(canvas, "Controls", Vector2.zero, new Vector2(1206, 66), Art.InkC);
+        var line = UIBox(canvas, "Controls", Vector2.zero, new Vector2(1606, 66), Art.InkC);
         line.anchorMin = line.anchorMax = new Vector2(0f, 0f);
         line.pivot = new Vector2(0f, 0f);
         line.anchoredPosition = new Vector2(24, 24);
-        UIBox(line, "Paper", Vector2.zero, new Vector2(1200, 60), Art.Paper);
-        var t = UIText(line, "Text", Vector2.zero, new Vector2(1180, 60), 28, TextAlignmentOptions.Center);
+        UIBox(line, "Paper", Vector2.zero, new Vector2(1600, 60), Art.Paper);
+        var t = UIText(line, "Text", Vector2.zero, new Vector2(1580, 60), 28, TextAlignmentOptions.Center);
         t.textWrappingMode = TextWrappingModes.NoWrap;
-        t.text = "選択：WASD／十字キー／マウス　　決定：Space／A／クリック　　戻る：Esc／B（マイタウンへ）";
+        t.text = ControlsText;
+    }
+
+    const string ControlsText = "選択：WASD／十字キー／マウス　決定：Space／A／クリック　戻る：Backspace／B　マイタウン：Tab／Select　設定：Esc／Start";
+
+    /// <summary>
+    /// 今ある WorldSelectScene の下の操作説明だけを書き換える（絵は描き直さない）
+    /// </summary>
+    [MenuItem("Tools/Story/Update World Select Controls Text")]
+    public static void UpdateControlsTextInScene()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+
+        var canvasGo = GameObject.Find("Canvas");
+        var line = canvasGo != null ? canvasGo.transform.Find("Controls") as RectTransform : null;
+        if (line == null)
+        {
+            Debug.LogError("[WorldSelectSceneBuilder] WorldSelectScene に Canvas/Controls がありません");
+            return;
+        }
+
+        line.sizeDelta = new Vector2(1606, 66);
+        if (line.Find("Paper") is RectTransform paper) paper.sizeDelta = new Vector2(1600, 60);
+        if (line.Find("Text") is RectTransform text && text.TryGetComponent<TMP_Text>(out var t))
+        {
+            text.sizeDelta = new Vector2(1580, 60);
+            t.text = ControlsText;
+            EditorUtility.SetDirty(t);
+        }
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log("[WorldSelectSceneBuilder] WorldSelectScene の操作説明を書き換えました");
     }
 
     static RectTransform UIBox(RectTransform parent, string name, Vector2 pos, Vector2 size, Color color)

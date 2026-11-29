@@ -4434,7 +4434,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 1200, y: 60}
+  m_SizeDelta: {x: 1600, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &570824546
 MonoBehaviour:
@@ -8062,7 +8062,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 1180, y: 60}
+  m_SizeDelta: {x: 1580, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &933320792
 MonoBehaviour:
@@ -8084,7 +8084,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u9078\u629E\uFF1AWASD\uFF0F\u5341\u5B57\u30AD\u30FC\uFF0F\u30DE\u30A6\u30B9\u3000\u3000\u6C7A\u5B9A\uFF1ASpace\uFF0FA\uFF0F\u30AF\u30EA\u30C3\u30AF\u3000\u3000\u623B\u308B\uFF1AEsc\uFF0FB\uFF08\u30DE\u30A4\u30BF\u30A6\u30F3\u3078\uFF09"
+  m_text: "\u9078\u629E\uFF1AWASD\uFF0F\u5341\u5B57\u30AD\u30FC\uFF0F\u30DE\u30A6\u30B9\u3000\u6C7A\u5B9A\uFF1ASpace\uFF0FA\uFF0F\u30AF\u30EA\u30C3\u30AF\u3000\u623B\u308B\uFF1ABackspace\uFF0FB\u3000\u30DE\u30A4\u30BF\u30A6\u30F3\uFF1ATab\uFF0FSelect\u3000\u8A2D\u5B9A\uFF1AEsc\uFF0FStart"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f24190fa2978008428fc2b8ab434f554, type: 2}
   m_sharedMaterial: {fileID: 101216184114998634, guid: f24190fa2978008428fc2b8ab434f554, type: 2}
@@ -12298,7 +12298,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 24, y: 24}
-  m_SizeDelta: {x: 1206, y: 66}
+  m_SizeDelta: {x: 1606, y: 66}
   m_Pivot: {x: 0, y: 0}
 --- !u!114 &1355973936
 MonoBehaviour:

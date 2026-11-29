@@ -10,9 +10,11 @@ using UnityEngine.SceneManagement;
 ///
 /// 【操作】
 /// - マウス    : ワールドに乗せると選択、クリックで決定。詳細の外をクリック／右クリックで閉じる
-/// - キーボード: WASD／矢印キーでその方向のワールドへカーソル移動、Space/Enter で決定、Esc/Backspace で戻る
-/// - パッド    : Dpad(またはスティック)でカーソル移動、Aで決定、Bで戻る
-/// 詳細が出ていないときに「戻る」でマイタウンへ
+///               マウスで選んでいる間はマップのカーソル（矢印）を隠す。キー・パッドを触るとまた出す
+/// - キーボード: WASD／矢印キーでその方向のワールドへカーソル移動、Space/Enter で決定、Backspace で詳細を閉じる
+///               Tab でマイタウンへ、Esc で設定（SettingsMenu 側で受ける）
+/// - パッド    : Dpad(またはスティック)でカーソル移動、Aで決定、Bで詳細を閉じる、Select でマイタウンへ、Start で設定
+/// マイタウンへのキーはステージマップと同じ（Tab／Select）
 ///
 /// 【デバッグ（エディタのみ）】
 /// - F5: 選択中のワールドをクリア扱いにする
@@ -51,6 +53,10 @@ public class WorldSelectController : MonoBehaviour
     int current = -1;
     bool leaving;
 
+    // マウスで操作中か（このあいだマップのカーソルを隠す）
+    bool usingMouse;
+    Renderer[] cursorRenderers;
+
     Vector2 heldDirection;
     float repeatTimer;
 
@@ -64,6 +70,8 @@ public class WorldSelectController : MonoBehaviour
         Time.timeScale = 1f;
         if (cam == null) cam = Camera.main;
         if (detailPanel != null) detailPanel.Hide();
+        if (cursor != null) cursorRenderers = cursor.GetComponentsInChildren<Renderer>(true);
+        SetUsingMouse(false);
 
         // 最後に入ったワールドを選んでおく。無ければ既定（ワールド1）
         int index = IndexOf(WorldMapProgress.LastWorldId);
@@ -82,12 +90,16 @@ public class WorldSelectController : MonoBehaviour
 
     void Update()
     {
+        UpdateInputDevice();
         UpdateCursor();
         if (leaving) return;
 
 #if UNITY_EDITOR
         DebugKeys();
 #endif
+
+        // 設定画面を開いている間は何もしない
+        if (GameStateManager.IsPaused) return;
 
         if (detailPanel != null && detailPanel.IsOpen)
         {
@@ -103,7 +115,7 @@ public class WorldSelectController : MonoBehaviour
             Open();
             return;
         }
-        if (CancelPressed())
+        if (TownPressed())
         {
             PlaySE(cancelSE);
             leaving = true;
@@ -123,6 +135,35 @@ public class WorldSelectController : MonoBehaviour
         cursorTo = Current.CursorPosition;
         cursorT = instant ? 1f : 0f;
         if (!instant) PlaySE(moveSE);
+    }
+
+    // マウスを動かした／クリックした → マウス操作。キー・パッドを押した → カーソル操作に戻す
+    void UpdateInputDevice()
+    {
+        if (MenuInput.PointerMoved() || MenuInput.LeftClicked()) SetUsingMouse(true);
+        else if (AnyKeyOrPadPressed()) SetUsingMouse(false);
+    }
+
+    void SetUsingMouse(bool value)
+    {
+        if (usingMouse == value && cursorRenderers != null) return;
+        usingMouse = value;
+        if (cursorRenderers == null) return;
+        foreach (var r in cursorRenderers)
+            if (r != null) r.enabled = !value;
+    }
+
+    static bool AnyKeyOrPadPressed()
+    {
+        var kb = Keyboard.current;
+        if (kb != null && kb.anyKey.wasPressedThisFrame) return true;
+
+        var pad = Gamepad.current;
+        if (pad == null) return false;
+        if (pad.leftStick.ReadValue().sqrMagnitude > 0.25f) return true;
+        foreach (var c in pad.allControls)
+            if (c is UnityEngine.InputSystem.Controls.ButtonControl b && b.wasPressedThisFrame) return true;
+        return false;
     }
 
     void UpdateCursor()
@@ -313,9 +354,19 @@ public class WorldSelectController : MonoBehaviour
 
     static bool CancelPressed()
     {
+        // Esc は設定画面を開くキー（SettingsMenu が受ける）。設定画面が無いときだけ「閉じる」に使う
         var kb = Keyboard.current;
-        if (kb != null && kb.escapeKey.wasPressedThisFrame) return true;
+        if (kb != null && kb.escapeKey.wasPressedThisFrame && SettingsMenu.Instance == null) return true;
         return MenuInput.CancelPressed();
+    }
+
+    // マイタウンへ（ステージマップと同じ Tab／Select）
+    static bool TownPressed()
+    {
+        var kb = Keyboard.current;
+        if (kb != null && kb.tabKey.wasPressedThisFrame) return true;
+        var pad = Gamepad.current;
+        return pad != null && pad.selectButton.wasPressedThisFrame;
     }
 
     void PlaySE(AudioClip clip)

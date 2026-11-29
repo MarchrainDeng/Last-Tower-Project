@@ -8,10 +8,12 @@ using UnityEngine.SceneManagement;
 /// 乗り物で自由に走り回り、台座に近づくと簡易情報、決定で詳細、もう一度決定でステージ開始
 /// 詳細を出している間は移動を止める。キャンセルで詳細を閉じて移動を再開
 /// 出入口（門）で決定するとワールド選択へ戻る
+/// 上の真ん中にワールド名、右上にマイタウン／設定ボタン（WorldMapHud）
 ///
 /// 【操作】
-/// - キーボード: WASD / 矢印キーで8方向移動、Space/Enter で決定、Esc/Backspace で戻る
-/// - パッド  : Dpad(またはスティック)で移動、Aで決定、Bで戻る
+/// - キーボード: WASD / 矢印キーで8方向移動、Space/Enter で決定、Backspace で戻る、Tab でマイタウン、Esc で設定
+/// - パッド  : Dpad(またはスティック)で移動、Aで決定、Bで戻る、Select でマイタウン、Start で設定
+/// - マウス  : 右上のボタンをクリック
 ///
 /// 【デバッグ（エディタのみ）】
 /// - F5: 近くの台座のステージをクリア扱いにする（星3・60秒）
@@ -23,6 +25,7 @@ public class WorldMapController : MonoBehaviour
     public WorldMapVehicle vehicle;
     public WorldMapCameraFollow cameraFollow;
     public WorldMapDetailPanel detailPanel;
+    public WorldMapHud hud;
     public WorldMapSpot[] spots;
     [Tooltip("記録が何も無いときの出現場所（ふつうは出入口）")]
     public WorldMapSpot defaultSpot;
@@ -89,10 +92,24 @@ public class WorldMapController : MonoBehaviour
         DebugKeys();
 #endif
 
+        // 設定画面を開いている間は何もしない
+        if (GameStateManager.IsPaused)
+        {
+            vehicle.SetInput(Vector2.zero);
+            return;
+        }
+
         if (detailPanel != null && detailPanel.IsOpen)
         {
             vehicle.SetInput(Vector2.zero);
             UpdateDetail();
+            return;
+        }
+
+        // 右上のボタン・マイタウン確認
+        if (hud != null && hud.Tick())
+        {
+            vehicle.SetInput(Vector2.zero);
             return;
         }
 
@@ -217,8 +234,9 @@ public class WorldMapController : MonoBehaviour
 
     static bool CancelPressed()
     {
+        // Esc は設定画面を開くキー（SettingsMenu が受ける）。設定画面が無いときだけ「戻る」に使う
         var kb = Keyboard.current;
-        if (kb != null && kb.escapeKey.wasPressedThisFrame) return true;
+        if (kb != null && kb.escapeKey.wasPressedThisFrame && SettingsMenu.Instance == null) return true;
         return MenuInput.CancelPressed();
     }
 

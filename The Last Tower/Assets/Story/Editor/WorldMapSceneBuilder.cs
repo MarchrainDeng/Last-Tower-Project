@@ -29,6 +29,8 @@ public static class WorldMapSceneBuilder
     const string ArtDir = "Assets/Story/WorldMap/Art";
     const string StageDir = "Assets/Story/WorldMap/Stages";
     const string FontPath = "Assets/Sasaki/JA_KO SDF.asset";
+    const string WorldAssetPath = "Assets/Story/WorldSelect/Worlds/World_W1.asset";
+    const string SettingsPrefabPath = "Assets/Sasaki/Prefabs/SettingCanvas.prefab";
     const string FirstStageScenePath = "Assets/Scenes/Stage/Stage_1/Stage_01SceneTmp.unity";
 
     static readonly Rect MapRect = new Rect(-24f, -15f, 48f, 30f);
@@ -171,6 +173,7 @@ public static class WorldMapSceneBuilder
         var canvas = MakeCanvas();
         var detail = MakeDetailPanel(canvas);
         MakeHud(canvas);
+        var hud = MakeTopHud(canvas);
 
         // ── コントローラー ──
         var ctrlGo = new GameObject("WorldMapController", typeof(AudioSource), typeof(WorldMapController));
@@ -182,6 +185,8 @@ public static class WorldMapSceneBuilder
         ctrl.defaultSpot = townGate;
         ctrl.audioSource = ctrlGo.GetComponent<AudioSource>();
         ctrl.audioSource.playOnAwake = false;
+        ctrl.hud = hud;
+        hud.audioSource = ctrl.audioSource;
 
         camGo.transform.position = new Vector3(townGate.FrontPosition.x, townGate.FrontPosition.y, -10f);
 
@@ -660,14 +665,146 @@ public static class WorldMapSceneBuilder
 
     static void MakeHud(RectTransform canvas)
     {
-        var line = UIBox(canvas, "Controls", Vector2.zero, new Vector2(906, 66), Art.InkC);
+        var line = UIBox(canvas, "Controls", Vector2.zero, new Vector2(1606, 66), Art.InkC);
         line.anchorMin = line.anchorMax = new Vector2(0f, 0f);
         line.pivot = new Vector2(0f, 0f);
         line.anchoredPosition = new Vector2(24, 24);
-        UIBox(line, "Paper", Vector2.zero, new Vector2(900, 60), Art.Paper);
-        var t = UIText(line, "Text", Vector2.zero, new Vector2(880, 60), 28, TextAlignmentOptions.Center);
+        UIBox(line, "Paper", Vector2.zero, new Vector2(1600, 60), Art.Paper);
+        var t = UIText(line, "Text", Vector2.zero, new Vector2(1580, 60), 28, TextAlignmentOptions.Center);
         t.textWrappingMode = TextWrappingModes.NoWrap;
-        t.text = "移動：WASD／十字キー　　決定：Space／A　　戻る：Esc／B";
+        t.text = ControlsText;
+    }
+
+    const string ControlsText = "移動：WASD／十字キー　決定：Space／A　戻る：Backspace／B　マイタウン：Tab／Select　設定：Esc／Start";
+
+    // 上の真ん中にワールド名、右上にマイタウン／設定ボタン、マイタウンへの確認
+    static WorldMapHud MakeTopHud(RectTransform canvas)
+    {
+        var root = new GameObject("TopHud", typeof(RectTransform)).GetComponent<RectTransform>();
+        root.SetParent(canvas, false);
+        root.anchorMin = Vector2.zero;
+        root.anchorMax = Vector2.one;
+        root.offsetMin = root.offsetMax = Vector2.zero;
+        var hud = root.gameObject.AddComponent<WorldMapHud>();
+        hud.world = AssetDatabase.LoadAssetAtPath<WorldData>(WorldAssetPath);
+        hud.settingsPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SettingsPrefabPath);
+        hud.normalColor = Art.Paper;
+        hud.hoverColor = Art.Shade;
+
+        // ── ワールド名（上の真ん中、ずっと表示）──
+        var plate = UIBox(root, "WorldName", Vector2.zero, new Vector2(520, 136), Art.InkC);
+        plate.anchorMin = plate.anchorMax = new Vector2(0.5f, 1f);
+        plate.pivot = new Vector2(0.5f, 1f);
+        plate.anchoredPosition = new Vector2(0, -20);
+        UIBox(plate, "Paper", Vector2.zero, new Vector2(512, 128), Art.Paper);
+        UIBox(plate, "Line", new Vector2(0, 12), new Vector2(360, 2), Art.InkC);
+        hud.worldNumberLabel = UIText(plate, "Number", new Vector2(0, 38), new Vector2(480, 44), 32, TextAlignmentOptions.Center);
+        hud.worldNameLabel = UIText(plate, "Name", new Vector2(0, -24), new Vector2(480, 70), 50, TextAlignmentOptions.Center);
+        hud.worldNumberLabel.textWrappingMode = TextWrappingModes.NoWrap;
+        hud.worldNameLabel.textWrappingMode = TextWrappingModes.NoWrap;
+        var w = hud.world;
+        hud.worldNumberLabel.text = w != null ? "World " + w.worldNumber : "World";
+        hud.worldNameLabel.text = w != null ? w.worldName : "";
+
+        // ── 右上のボタン ──
+        hud.townButton = HudButton(root, "TownButton", new Vector2(-292, -20), "マイタウン", "Tab／Select", out hud.townButtonFace);
+        hud.settingsButton = HudButton(root, "SettingsButton", new Vector2(-24, -20), "設定", "Esc／Start", out hud.settingsButtonFace);
+
+        // ── マイタウンへの確認 ──
+        var dim = UIBox(root, "TownConfirm", Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.35f));
+        dim.anchorMin = Vector2.zero;
+        dim.anchorMax = Vector2.one;
+        dim.offsetMin = dim.offsetMax = Vector2.zero;
+        hud.confirmRoot = dim.gameObject;
+
+        var frame = UIBox(dim, "Frame", Vector2.zero, new Vector2(820, 400), Art.InkC);
+        UIBox(frame, "Metal", Vector2.zero, new Vector2(808, 388), Art.Shade);
+        UIBox(frame, "BoardLine", Vector2.zero, new Vector2(758, 338), Art.InkC);
+        UIBox(frame, "Board", Vector2.zero, new Vector2(750, 330), Art.Paper);
+        foreach (var b in new[] { new Vector2(-382, -172), new Vector2(382, -172), new Vector2(-382, 172), new Vector2(382, 172) })
+            UIBox(frame, "Bolt", b, new Vector2(14, 14), Art.InkC);
+        hud.confirmFrame = frame;
+
+        UIText(frame, "Message", new Vector2(0, 80), new Vector2(700, 80), 46, TextAlignmentOptions.Center).text = "マイタウンに移動しますか？";
+        hud.yesButton = DialogButton(frame, "Yes", new Vector2(-150, -30), "はい", out hud.yesButtonFace);
+        hud.noButton = DialogButton(frame, "No", new Vector2(150, -30), "いいえ", out hud.noButtonFace);
+        UIText(frame, "Hint", new Vector2(0, -125), new Vector2(700, 40), 26, TextAlignmentOptions.Center).text = "決定：Space／A　　戻る：Backspace／B";
+
+        dim.gameObject.SetActive(false);
+        return hud;
+    }
+
+    // 右上に並べるボタン（画面の右上を基準に置く）
+    static RectTransform HudButton(RectTransform parent, string name, Vector2 pos, string label, string key, out Image face)
+    {
+        var rt = UIBox(parent, name, Vector2.zero, new Vector2(248, 104), Art.InkC);
+        rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f);
+        rt.pivot = new Vector2(1f, 1f);
+        rt.anchoredPosition = pos;
+        face = UIBox(rt, "Face", Vector2.zero, new Vector2(240, 96), Art.Paper).GetComponent<Image>();
+        var t = UIText(rt, "Label", new Vector2(0, 12), new Vector2(230, 56), 40, TextAlignmentOptions.Center);
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        t.text = label;
+        var k = UIText(rt, "Key", new Vector2(0, -28), new Vector2(230, 30), 22, TextAlignmentOptions.Center);
+        k.textWrappingMode = TextWrappingModes.NoWrap;
+        k.color = Art.Dark;
+        k.text = key;
+        return rt;
+    }
+
+    static RectTransform DialogButton(RectTransform parent, string name, Vector2 pos, string label, out Image face)
+    {
+        var rt = UIBox(parent, name, pos, new Vector2(228, 88), Art.InkC);
+        face = UIBox(rt, "Face", Vector2.zero, new Vector2(220, 80), Art.Paper).GetComponent<Image>();
+        var t = UIText(rt, "Label", Vector2.zero, new Vector2(210, 80), 40, TextAlignmentOptions.Center);
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        t.text = label;
+        return rt;
+    }
+
+    /// <summary>
+    /// 今ある StageMapScene に上のUI（ワールド名・マイタウン／設定ボタン）だけを足す（絵は描き直さない）
+    /// </summary>
+    [MenuItem("Tools/Story/Add Stage Map HUD")]
+    public static void AddHudToExistingScene()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
+
+        var ctrl = Object.FindFirstObjectByType<WorldMapController>();
+        var canvasGo = GameObject.Find("Canvas");
+        if (ctrl == null || canvasGo == null)
+        {
+            Debug.LogError("[WorldMapSceneBuilder] StageMapScene に WorldMapController か Canvas がありません");
+            return;
+        }
+
+        // 2回実行しても重ならないよう、前に足したものは消す
+        foreach (var old in canvasGo.GetComponentsInChildren<WorldMapHud>(true))
+            Object.DestroyImmediate(old.gameObject);
+
+        var hud = MakeTopHud(canvasGo.GetComponent<RectTransform>());
+        hud.audioSource = ctrl.audioSource;
+        ctrl.hud = hud;
+
+        // 下の操作説明を新しいキーに合わせる
+        var line = canvasGo.transform.Find("Controls") as RectTransform;
+        if (line != null)
+        {
+            line.sizeDelta = new Vector2(1606, 66);
+            if (line.Find("Paper") is RectTransform paper) paper.sizeDelta = new Vector2(1600, 60);
+            if (line.Find("Text") is RectTransform text && text.TryGetComponent<TMP_Text>(out var t))
+            {
+                text.sizeDelta = new Vector2(1580, 60);
+                t.text = ControlsText;
+            }
+        }
+
+        EditorUtility.SetDirty(ctrl);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log("[WorldMapSceneBuilder] StageMapScene に上のUIを追加しました");
     }
 
     static RectTransform UIBox(RectTransform parent, string name, Vector2 pos, Vector2 size, Color color)
