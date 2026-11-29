@@ -157,18 +157,12 @@ MonoBehaviour:
   fallingMaterial: {fileID: 6200000, guid: 1a8e6cdc8c458d549aff8fa4e8481b5f, type: 2}
   landMaterial: {fileID: 6200000, guid: 05cb8a6ebe954344f83cb5c14e3598da, type: 2}
   landingSound: {fileID: 8300000, guid: 3b5983c3f8d896e4f9addaf813c06fe9, type: 3}
-  landingVelocityRetention: 0.4
-  landingDeceleration: 8
-  stopVelocityThreshold: 0.05
   rotationLockDuration: 0.2
-  landingPushForce: 0.25
-  landingInputDeadZone: 0.2
-  maximumLandingPushSpeed: 1
   sideCheckDistance: 0.05
   sideCheckWidth: 0.05
   sideCheckHeight: 0.45
   normalBlockLandingDelay: 0.2
-  rotationLockTime: 0.2
+  disableLandingEffects: 0
 --- !u!114 &1196579378171203833
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -183,12 +177,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlockMoveController
   deadZone: 0.2
   moveSpeed: 3
-  rotateAngle: 90
   rotateSpeed: 180
   fallSpeed: 1
   fastFallMultiplier: 7
   deadLineY: -6
-  rotateClockwiseButton: 1
 --- !u!114 &-209563175386702930
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -208,13 +200,14 @@ MonoBehaviour:
   horizontalCheckOffset: 0.24
   groundLayer:
     serializedVersion: 2
-    m_Bits: 64
+    m_Bits: 0
   powerBlockLayer:
     serializedVersion: 2
     m_Bits: 256
   spriteRenderer: {fileID: 0}
   unpoweredSprite: {fileID: 0}
   poweredSprite: {fileID: 0}
+  poweredGear: {fileID: 0}
   alwaysPowered: 0
 --- !u!114 &-5877599857878925065
 MonoBehaviour:

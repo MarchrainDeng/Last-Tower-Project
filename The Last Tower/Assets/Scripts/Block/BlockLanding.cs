@@ -61,6 +61,12 @@ public class BlockLanding : MonoBehaviour
 
     private Coroutine normalBlockLandingCoroutine;
 
+    [Header("Landing Effect Settings")]
+
+    // 为true时，关闭落地音效与相机抖动
+    // trueの場合、着地効果音とカメラシェイクを無効にする
+    public bool disableLandingEffects = false;
+
     private void Awake()
     {
         if (rb == null)
@@ -194,18 +200,22 @@ public class BlockLanding : MonoBehaviour
             GameStatsManager.Instance.OnBlockPlaced();
         }
 
-        // 落地音效
-        // 着地効果音
-        if (SFXManager.Instance != null)
+        // 未禁用落地效果时播放音效
+        // 着地演出が無効でない場合に効果音を再生する
+        if (!disableLandingEffects &&
+            SFXManager.Instance != null)
         {
             SFXManager.Instance.PlaySFX(landingSound);
         }
 
-        // 手柄震动
-        // ゲームパッド振動
-        GamepadVibrationManager.Instance?.PlayVibration(
-            0.5f, 0.9f, 0.15f
-        );
+        // 未禁用落地效果时，播放手柄震动
+        // 着地演出が無効でない場合、ゲームパッドを振動させる
+        if (!disableLandingEffects)
+        {
+            GamepadVibrationManager.Instance?.PlayVibration(
+                0.5f, 0.9f, 0.15f
+            );
+        }
 
         if (stickyBlockJoint != null)
         {
@@ -271,6 +281,11 @@ public class BlockLanding : MonoBehaviour
 
     private void PlayCameraShake()
     {
+        // 禁用落地效果时，不触发相机抖动
+        // 着地演出が無効な場合、カメラを揺らさない
+        if (disableLandingEffects)
+            return;
+
         Camera mainCamera = Camera.main;
 
         if (mainCamera == null)
