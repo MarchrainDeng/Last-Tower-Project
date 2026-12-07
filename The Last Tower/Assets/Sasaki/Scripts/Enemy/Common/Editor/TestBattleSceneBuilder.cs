@@ -17,6 +17,8 @@ public static class TestBattleSceneBuilder
     const string SourceScene = "Assets/Scenes/MainScene.unity";
     const string TestScene = "Assets/Sasaki/Scene/TestBattle.unity";
     const string PrefabDir = "Assets/Sasaki/Prefabs/CommonEnemy";
+    const string CoreBlockPrefab = "Assets/Prefabs/SpecialBlock/CoreBlock.prefab";
+    static readonly Vector3 CoreBlockPosition = new Vector3(0.0009070337f, -4.14f, 0f);
 
     static readonly string[] EnemyOrder =
     {
@@ -108,6 +110,30 @@ public static class TestBattleSceneBuilder
             so.FindProperty("spawnDelay").floatValue = 999999f;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
+
+        // 電気の元になるコアブロックを置く（Stage_01_1 と同じ配置）
+        // 土台の絵（台座-38）に描かれた扇風機の箱にぴったり重なる位置。絵がコアの見た目を兼ねる
+        // MainScene には置かれていないため、無いと最初からどのブロックも通電しない
+        var core = AssetDatabase.LoadAssetAtPath<GameObject>(CoreBlockPrefab);
+        if (core != null)
+        {
+            var coreGo = (GameObject)PrefabUtility.InstantiatePrefab(core, scene);
+            coreGo.name = "CoreBlock";
+            coreGo.transform.position = CoreBlockPosition;
+            var move = coreGo.GetComponent<BlockMoveController>();
+            if (move != null) move.enabled = false; // プレイヤーが動かせないようにする
+            var landing = coreGo.GetComponent<BlockLanding>();
+            if (landing != null) landing.disableLandingEffects = true;
+
+            // 土台の扇風機の当たり判定（Col1）は CoreBlock と重なって押し出してしまうので切る
+            // （Stage_01_1 と同じ。CoreBlock がその場所の当たり判定を受け持つ）
+            var col1 = scene.GetRootGameObjects()
+                            .SelectMany(r => r.GetComponentsInChildren<Transform>(true))
+                            .FirstOrDefault(t => t.name == "Col1");
+            if (col1 != null) col1.gameObject.SetActive(false);
+            else Debug.LogWarning("[TestBattleSceneBuilder] 土台の Col1 が見つかりません");
+        }
+        else Debug.LogWarning($"[TestBattleSceneBuilder] {CoreBlockPrefab} が見つかりません");
 
         // テストパネル
         var go = new GameObject("TestEnemySpawnPanel");

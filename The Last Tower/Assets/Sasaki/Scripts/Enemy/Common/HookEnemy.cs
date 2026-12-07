@@ -34,15 +34,27 @@ public class HookEnemy : CommonEnemyBase
     public float ropeWidth = 0.05f;
     public Color ropeColor = new Color(0.45f, 0.3f, 0.15f, 1f);
 
+    [Header("── 予兆 ──────────────────────────")]
+    [Tooltip("鉤を投げる前に狙ったブロックを点滅させる時間")]
+    public float warnDuration = 0.5f;
+    public int warnBlinks = 2;
+    public Color warnColor = new Color(1f, 0.15f, 0.15f, 0.75f);
+
     LineRenderer rope;
     SpriteRenderer hookVisual;
 
+    // 縄のマテリアルは全員で1つを使い回す（1体ごとに作ると残り続けるため）
+    static Material sharedRopeMaterial;
+
     protected override void OnCommonInit()
     {
+        if (sharedRopeMaterial == null)
+            sharedRopeMaterial = new Material(Shader.Find("Sprites/Default"));
+
         rope = gameObject.AddComponent<LineRenderer>();
         rope.positionCount = 2;
         rope.startWidth = rope.endWidth = ropeWidth;
-        rope.material = new Material(Shader.Find("Sprites/Default"));
+        rope.sharedMaterial = sharedRopeMaterial;
         rope.startColor = rope.endColor = ropeColor;
         rope.sortingOrder = 12;
         rope.useWorldSpace = true;
@@ -82,6 +94,16 @@ public class HookEnemy : CommonEnemyBase
 
     IEnumerator ThrowAndPull(Transform cell, BlockLanding block)
     {
+        // ⓪ 予兆：狙ったブロックを点滅させる
+        TargetWarningFlash.Play(block, warnDuration, warnColor, warnBlinks);
+        float w = 0f;
+        while (w < warnDuration)
+        {
+            if (cell == null || !TowerAlive) yield break;
+            w += Time.deltaTime;
+            yield return null;
+        }
+
         PlayAttackSE();
         rope.enabled = true;
         if (hookVisual != null) hookVisual.enabled = true;

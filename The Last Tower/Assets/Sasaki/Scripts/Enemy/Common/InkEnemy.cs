@@ -28,6 +28,12 @@ public class InkEnemy : CommonEnemyBase
     public float projectileArcHeight = 2f;
     public Color inkColor = new Color(0.08f, 0.08f, 0.1f, 1f);
 
+    [Header("── 予兆 ──────────────────────────")]
+    [Tooltip("撃つ前に狙ったブロックを点滅させる時間")]
+    public float warnDuration = 0.5f;
+    public int warnBlinks = 2;
+    public Color warnColor = new Color(1f, 0.15f, 0.15f, 0.75f);
+
     float flightY;
     float hoverPhase;
 
@@ -51,18 +57,36 @@ public class InkEnemy : CommonEnemyBase
         float timer = fireInterval - firstFireDelay;
         while (TowerAlive)
         {
-            hoverPhase += Time.deltaTime;
-            transform.position = new Vector3(dest.x, flightY + Mathf.Sin(hoverPhase * hoverFrequency) * hoverAmplitude, transform.position.z);
+            HoverStep(dest.x);
 
             timer += Time.deltaTime;
             if (timer >= fireInterval &&
                 TowerQuery.TryGetNearestAttackCell(TowerX, transform.position, out var cell, out var state))
             {
                 timer = 0f;
-                FireInk(cell.position, state);
+
+                // 予兆：狙ったブロックを点滅させてから撃つ
+                TargetWarningFlash.Play(state, warnDuration, warnColor, warnBlinks);
+                float w = 0f;
+                while (w < warnDuration && TowerAlive)
+                {
+                    w += Time.deltaTime;
+                    timer += Time.deltaTime;
+                    HoverStep(dest.x);
+                    yield return null;
+                }
+
+                if (cell != null && state != null && TowerAlive)
+                    FireInk(cell.position, state);
             }
             yield return null;
         }
+    }
+
+    void HoverStep(float x)
+    {
+        hoverPhase += Time.deltaTime;
+        transform.position = new Vector3(x, flightY + Mathf.Sin(hoverPhase * hoverFrequency) * hoverAmplitude, transform.position.z);
     }
 
     void FireInk(Vector3 target, AttackBlockState directTarget)

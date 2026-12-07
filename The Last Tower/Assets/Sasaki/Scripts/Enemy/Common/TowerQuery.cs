@@ -20,17 +20,44 @@ public static class TowerQuery
     // ブロック＋地面（矢・爆弾が止まる対象）
     public static int BlockAndGroundLayerMask => LayerMask.GetMask("Ground", "NoPowerBlock", "PowerBlock", "AttackBlock");
 
-    /// <summary>着地済みで、塔の近くにあるブロック一覧</summary>
+    // シーン全体の検索（FindObjectsByType）は重いので、この秒数のあいだは前回の結果を使い回す
+    public static float CacheInterval = 0.2f;
+
+    static readonly List<BlockLanding> cache = new List<BlockLanding>();
+    static float cacheTime = float.NegativeInfinity;
+    static float cacheTowerX;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetCache()
+    {
+        cache.Clear();
+        cacheTime = float.NegativeInfinity;
+    }
+
+    /// <summary>着地済みで、塔の近くにあるブロック一覧（最大 CacheInterval 秒前の結果）</summary>
     public static List<BlockLanding> GetLandedBlocks(float towerX)
     {
-        var result = new List<BlockLanding>();
-        var all = Object.FindObjectsByType<BlockLanding>(FindObjectsSortMode.None);
-        foreach (var b in all)
+        bool fresh = Time.time - cacheTime < CacheInterval
+                  && Time.time >= cacheTime
+                  && Mathf.Approximately(cacheTowerX, towerX);
+        if (!fresh)
         {
-            if (b == null || !b.isActiveAndEnabled || !b.IsLanded) continue;
-            if (Mathf.Abs(b.transform.position.x - towerX) > TowerRange) continue;
-            result.Add(b);
+            cache.Clear();
+            foreach (var b in Object.FindObjectsByType<BlockLanding>(FindObjectsSortMode.None))
+            {
+                if (b == null || !b.isActiveAndEnabled || !b.IsLanded) continue;
+                if (Mathf.Abs(b.transform.position.x - towerX) > TowerRange) continue;
+                cache.Add(b);
+            }
+            cacheTime = Time.time;
+            cacheTowerX = towerX;
         }
+
+        // 呼び出し側がループ中に別の検索をしても壊れないよう、コピーを返す
+        // （キャッシュ中に壊れたブロックはここで除く）
+        var result = new List<BlockLanding>(cache.Count);
+        foreach (var b in cache)
+            if (b != null && b.isActiveAndEnabled) result.Add(b);
         return result;
     }
 
