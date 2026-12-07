@@ -35,6 +35,11 @@ public class EnemyHealth : MonoBehaviour
     [Tooltip("死亡演出のうち、フェードアウトに使う時間（deathEffectDurationの範囲内）")]
     public float deathEffectFadeDuration = 0.6f;
 
+    // 追加：倒されたときに呼ばれるイベント（分裂する敵などが使う）
+    public event System.Action<EnemyHealth> OnDied;
+
+    public bool IsDead => isDead;
+
     private void Awake()
     {
         // 获取敌人属性
@@ -110,6 +115,9 @@ public class EnemyHealth : MonoBehaviour
             fader.fadeDuration = Mathf.Clamp(deathEffectFadeDuration, 0f, deathEffectDuration);
             fader.holdDuration = Mathf.Max(0f, deathEffectDuration - fader.fadeDuration);
         }
+
+        // 追加：死亡イベント通知（分裂など）
+        OnDied?.Invoke(this);
 
         Destroy(gameObject);
         Debug.Log(gameObject + " is dead.");

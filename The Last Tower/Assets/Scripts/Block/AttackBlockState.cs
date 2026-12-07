@@ -148,8 +148,30 @@ public class AttackBlockState : MonoBehaviour
         mainCamera = Camera.main;
     }
 
+    // 追加：敵の妨害（インク・矢など）で機能が止まっている残り時間（秒）
+    private float disabledTimer = 0f;
+
+    public bool IsDisabled => disabledTimer > 0f;
+
+    /// <summary>
+    /// 一定時間、攻撃ブロックの機能を止める（通電していない扱いにする）
+    /// 敵の妨害（インク飛ばし・弓兵など）から呼ばれる
+    /// </summary>
+    public void DisableFor(float seconds)
+    {
+        disabledTimer = Mathf.Max(disabledTimer, seconds);
+        SetAttackState(false);
+    }
+
     private void Update()
     {
+        if (disabledTimer > 0f)
+        {
+            disabledTimer -= Time.deltaTime;
+            SetAttackState(false);
+            return;
+        }
+
         CheckAttackState();
     }
 
