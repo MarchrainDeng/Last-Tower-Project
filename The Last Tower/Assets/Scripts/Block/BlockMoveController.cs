@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 
 public class BlockMoveController : MonoBehaviour
@@ -29,6 +31,17 @@ public class BlockMoveController : MonoBehaviour
     // 高速落下倍率
     public float fastFallMultiplier = 3f;
 
+    [Header("Gap Assist")]
+    [Tooltip("横向对齐最大偏差（世界单位），设为 0 关闭。 / 許容する横ずれ。0 で無効。")]
+    [Min(0f)] [SerializeField] private float gapTolerance = 0.12f;
+    [Tooltip("槽宽可比方块多出的最大距离。 / 隙間の余裕幅の上限。")]
+    [Min(0f)] [SerializeField] private float maxGapClearance = 0.12f;
+
+    private BlockLanding landing;
+    private ContactFilter2D solidFilter;
+    private bool usedContactMargin;
+    private readonly List<Collider2D> hits = new List<Collider2D>(16);
+
     [Header("Dead Zone")]
 
     // 越界判定Y坐标
@@ -48,6 +61,12 @@ public class BlockMoveController : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        landing = GetComponent<BlockLanding>();
+        if (landing != null)
+        {
+            solidFilter.SetLayerMask(landing.LandingLayer);
+            solidFilter.useTriggers = false;
+        }
 
         if (flowManager == null)
         {
@@ -215,10 +234,118 @@ public class BlockMoveController : MonoBehaviour
             fallSpeed > 0f
         );
 
-        rb.MovePosition(
-            rb.position +
-            movement * Time.fixedDeltaTime
-        );
+        Vector2 step = movement * Time.fixedDeltaTime;
+        if (TryGetGapOffset(-step.y, out float offset))
+        {
+            // 最多用两步对齐。快速下降也要在碰到槽口之前完成横移。
+            // 急降下でも入口に触れる前に、最大2ステップで位置を合わせる。
+            step.x = Mathf.Clamp(offset, -gapTolerance * 0.5f, gapTolerance * 0.5f);
+            if (Mathf.Abs(step.x) < Mathf.Abs(offset))
+                step.y *= 0.5f;
+        }
+        rb.MovePosition(rb.position + step);
+    }
+
+    private bool TryGetGapOffset(float drop, out float offset)
+    {
+        offset = 0f;
+        if (gapTolerance <= 0f || drop <= 0f || landing == null || landing.IsLanded)
+            return false;
+
+        var cells = landing.Solids;
+        Bounds whole = default;
+        bool hasShape = false;
+        for (int i = 0; i < cells.Count; i++)
+        {
+            if (cells[i] == null || !cells[i].enabled)
+                continue;
+
+            Bounds shape = BlockLanding.ContactBounds(cells[i]);
+            if (hasShape)
+                whole.Encapsulate(shape);
+            else
+                whole = shape;
+            hasShape = true;
+        }
+        if (!hasShape)
+            return false;
+
+        float lookAhead = Mathf.Max(gapTolerance, drop * 2f);
+        float reach = gapTolerance + maxGapClearance;
+        Vector2 center = (Vector2)whole.center + Vector2.down * (lookAhead * 0.5f);
+        Vector2 size = (Vector2)whole.size + new Vector2(reach * 2f, lookAhead);
+        gameObject.scene.GetPhysicsScene2D().OverlapBox(center, size, 0f, solidFilter, hits);
+
+        // 子格共同可用的横移区间。L 形底排缺一侧时，另看整块能否进入直槽。
+        // 各セルの許容範囲を交差させる。L字などは全体の幅でも入口を調べる。
+        float left = float.NegativeInfinity, right = float.PositiveInfinity;
+        float outerLeft = left, outerRight = right;
+        foreach (Collider2D hit in hits)
+        {
+            if (hit.attachedRigidbody == rb)
+                continue;
+
+            Bounds wall = BlockLanding.ContactBounds(hit);
+            if (wall.max.y < whole.min.y - lookAhead || wall.min.y >= whole.max.y)
+                continue;
+
+            LimitOffset(whole, wall, ref outerLeft, ref outerRight);
+            for (int i = 0; i < cells.Count; i++)
+            {
+                if (cells[i] == null || !cells[i].enabled)
+                    continue;
+
+                Bounds cell = BlockLanding.ContactBounds(cells[i]);
+                if (wall.max.y >= cell.min.y - lookAhead && wall.min.y < cell.max.y)
+                    LimitOffset(cell, wall, ref left, ref right);
+            }
+        }
+
+        if (right - left > maxGapClearance)
+        {
+            left = outerLeft;
+            right = outerRight;
+        }
+
+        float clearance = right - left;
+        if (clearance < -0.0001f || clearance > maxGapClearance)
+            return false;
+
+        offset = (left + right) * 0.5f;
+        if (Mathf.Abs(offset) > gapTolerance)
+            return false;
+
+        // 几何上放得下但两侧接触余量不足时，只给本实例的圆角让出一次余量。
+        // 入口で両壁に接触する場合のみ、角丸を一度縮める。穴の中では戻さない。
+        // 每侧两块碰撞体各有一层接触偏移，再留少量数值余量。
+        // 左右それぞれの接触マージンと数値誤差を見込む。
+        float margin = Physics2D.defaultContactOffset;
+        float inset = (5f * margin - clearance) * 0.5f;
+        if (!usedContactMargin && inset > 0f)
+        {
+            for (int i = 0; i < cells.Count; i++)
+            {
+                if (cells[i] is BoxCollider2D box && box.edgeRadius > margin)
+                    box.edgeRadius = Mathf.Max(margin, box.edgeRadius - inset);
+            }
+            usedContactMargin = true;
+        }
+        return true;
+    }
+
+    private static void LimitOffset(Bounds shape, Bounds wall, ref float left, ref float right)
+    {
+        if (wall.center.x < shape.center.x)
+            left = Mathf.Max(left, wall.max.x - shape.min.x);
+        else
+            right = Mathf.Min(right, wall.min.x - shape.max.x);
+    }
+
+    private bool CanRotateTo(float angle)
+    {
+        // 直接改 Transform 之前检测目标姿态，避免把方块旋进塔内。
+        // 回転先が既存のブロックにめり込まないようにする。
+        return landing == null || rb.Overlap(rb.position, angle, solidFilter, hits) == 0;
     }
 
     private void HandleRotate()
@@ -297,6 +424,9 @@ public class BlockMoveController : MonoBehaviour
         targetAngle =
             Mathf.Repeat(targetAngle, 360f);
 
+        if (!CanRotateTo(targetAngle))
+            return;
+
         transform.rotation =
             Quaternion.Euler(0f, 0f, targetAngle);
 
@@ -315,11 +445,11 @@ public class BlockMoveController : MonoBehaviour
     {
         float previousAngle = transform.eulerAngles.z;
 
-        transform.Rotate(
-            0f,
-            0f,
-            -rotateSpeed * Time.deltaTime
-        );
+        float delta = -rotateSpeed * Time.deltaTime;
+        if (!CanRotateTo(previousAngle + delta))
+            return;
+
+        transform.Rotate(0f, 0f, delta);
 
         // 记录平滑旋转实际产生的角度
         // スムーズ回転で実際に発生した角度を記録する
@@ -336,11 +466,11 @@ public class BlockMoveController : MonoBehaviour
     {
         float previousAngle = transform.eulerAngles.z;
 
-        transform.Rotate(
-            0f,
-            0f,
-            rotateSpeed * Time.deltaTime
-        );
+        float delta = rotateSpeed * Time.deltaTime;
+        if (!CanRotateTo(previousAngle + delta))
+            return;
+
+        transform.Rotate(0f, 0f, delta);
 
         // 记录平滑旋转实际产生的角度
         // スムーズ回転で実際に発生した角度を記録する

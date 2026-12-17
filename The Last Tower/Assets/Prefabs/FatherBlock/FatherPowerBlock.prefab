@@ -141,27 +141,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlockLanding
   rb: {fileID: 194337825806194061}
   stickyBlockJoint: {fileID: 0}
-  landingLayer:
-    serializedVersion: 2
-    m_Bits: 3008
-  requireSupportFromBelow: 0
-  minimumSupportNormalY: 0.5
   childBlocks:
   - {fileID: 7518603948613206943}
   - {fileID: 1243060820637498598}
   - {fileID: 9215363840378616594}
   - {fileID: 5805145911192015095}
+  landingLayer:
+    serializedVersion: 2
+    m_Bits: 3008
+  minimumSupportNormalY: 0.5
   fixedBlockSettleFrames: 3
   fixedBlockMaxSpeed: 0.05
-  materialChangeDelay: 0.2
   fallingMaterial: {fileID: 6200000, guid: 1a8e6cdc8c458d549aff8fa4e8481b5f, type: 2}
   landMaterial: {fileID: 6200000, guid: 05cb8a6ebe954344f83cb5c14e3598da, type: 2}
-  landingSound: {fileID: 8300000, guid: 3b5983c3f8d896e4f9addaf813c06fe9, type: 3}
+  landedMass: 10
   rotationLockDuration: 0.2
-  sideCheckDistance: 0.05
-  sideCheckWidth: 0.05
-  sideCheckHeight: 0.45
   normalBlockLandingDelay: 0.2
+  landingSound: {fileID: 8300000, guid: 3b5983c3f8d896e4f9addaf813c06fe9, type: 3}
   disableLandingEffects: 0
 --- !u!114 &1196579378171203833
 MonoBehaviour:
@@ -180,6 +176,8 @@ MonoBehaviour:
   rotateSpeed: 180
   fallSpeed: 1
   fastFallMultiplier: 7
+  gapTolerance: 0.12
+  maxGapClearance: 0.12
   deadLineY: -6
 --- !u!114 &-209563175386702930
 MonoBehaviour:
@@ -361,7 +359,7 @@ BoxCollider2D:
     adaptiveTiling: 0
   m_AutoTiling: 0
   m_Size: {x: 0.58, y: 0.58}
-  m_EdgeRadius: 0.1
+  m_EdgeRadius: 0.09
 --- !u!1 &2719002332184594914
 GameObject:
   m_ObjectHideFlags: 0
@@ -499,7 +497,7 @@ BoxCollider2D:
     adaptiveTiling: 0
   m_AutoTiling: 0
   m_Size: {x: 0.58, y: 0.58}
-  m_EdgeRadius: 0.1
+  m_EdgeRadius: 0.09
 --- !u!1 &3038401784345326398
 GameObject:
   m_ObjectHideFlags: 0
@@ -637,7 +635,7 @@ BoxCollider2D:
     adaptiveTiling: 0
   m_AutoTiling: 0
   m_Size: {x: 0.58, y: 0.58}
-  m_EdgeRadius: 0.1
+  m_EdgeRadius: 0.09
 --- !u!1 &8821315399572459804
 GameObject:
   m_ObjectHideFlags: 0
@@ -775,4 +773,4 @@ BoxCollider2D:
     adaptiveTiling: 0
   m_AutoTiling: 0
   m_Size: {x: 0.58, y: 0.58}
-  m_EdgeRadius: 0.1
+  m_EdgeRadius: 0.09
