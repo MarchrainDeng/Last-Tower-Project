@@ -132,6 +132,9 @@ public static partial class MyTownSceneBuilder
         ctrl.pondPrompt = pondPrompt;
         pond.controller = ctrl;
 
+        // ラボ（全画面。一番手前に置く）
+        ctrl.lab = BuildLab(canvasRect, font);
+
         EditorSceneManager.SaveScene(scene, ScenePath);
         AddToBuildSettings();
         Debug.Log("[MyTownSceneBuilder] " + ScenePath + " を作成しました");

@@ -35,6 +35,9 @@ public class MyTownController : MonoBehaviour
     [Tooltip("池の横幅の半分（Canvas座標）")]
     public float pondHalfWidth = 500f;
 
+    [Header("── ラボ ───────────────────────")]
+    public MyTownLab lab;
+
     [Header("── 入力 ───────────────────────")]
     public float stickDeadZone = 0.5f;
 
@@ -64,6 +67,8 @@ public class MyTownController : MonoBehaviour
     {
         // 釣り中は釣り画面に操作を任せる
         if (fishing != null && fishing.IsActive) return;
+        // ラボを開いている間はラボに操作を任せる
+        if (lab != null && lab.BlocksInput) return;
 
         if (panel != null && panel.IsOpen)
         {
@@ -138,6 +143,7 @@ public class MyTownController : MonoBehaviour
     public void ClickLocation(int index)
     {
         if (panel != null && panel.IsOpen) return;
+        if (lab != null && lab.BlocksInput) return;
         if (!locations[index].IsUnlocked) return;
 
         if (player == null)
@@ -260,6 +266,14 @@ public class MyTownController : MonoBehaviour
             PlaySE(confirmSE);
             enabled = false;
             WorldMapProgress.GoToWorldSelect();
+            return;
+        }
+
+        // ラボは専用の全画面
+        if (lab != null && locations[selectedIndex].locationId == "lab")
+        {
+            PlaySE(confirmSE);
+            lab.Open();
             return;
         }
 
